@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🧺 August Picnic Planner 🍓</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #FFF4F6;
+            --card-bg: #FFFFFF;
+            --primary-pink: #FFB6C1;
+            --primary-pink-hover: #ff9fb0;
+            --mint-green: #A8E6CF;
+            --sunny-yellow: #FFEA9F;
+            --text-dark: #5A4A4C;
+            --text-light: #8B7A7C;
+            --shadow: 0 10px 25px rgba(255, 182, 193, 0.2);
+            --transition: all 0.35s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem;
+            /* Cute subtle background pattern */
+            background-image: radial-gradient(var(--primary-pink) 1px, transparent 1px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+        }
+
+        /* --- Animations --- */
+        @keyframes softFadeIn {
+            from { opacity: 0; transform: translateY(15px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.5); }
+            70% { transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* --- Container --- */
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: var(--card-bg);
+            border-radius: 30px;
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+            animation: softFadeIn 0.8s ease-out;
+            border: 3px solid white;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: var(--primary-pink);
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 0px #FFF, 4px 4px 0px rgba(255,182,193,0.3);
+        }
+
+        .header p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* --- Login Section --- */
+        #login-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 3rem 0;
+        }
+
+        input[type="text"] {
+            font-family: 'Nunito', sans-serif;
+            font-size: 1.2rem;
+            padding: 12px 24px;
+            border: 2px solid var(--primary-pink);
+            border-radius: 50px;
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+            outline: none;
+            color: var(--text-dark);
+            transition: var(--transition);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+
+        input[type="text"]:focus {
+            box-shadow: 0 0 0 4px rgba(255, 182, 193, 0.4);
+            transform: scale(1.02);
+        }
+
+        button {
+            font-family: 'Nunito', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            padding: 12px 36px;
+            background-color: var(--primary-pink);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 6px 15px rgba(255, 182, 193, 0.4);
+        }
+
+        button:hover {
+            background-color: var(--primary-pink-hover);
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 8px 20px rgba(255, 182, 193, 0.6);
+        }
+
+        /* --- Calendar Section --- */
+        #calendar-section {
+            display: none; /* Hidden until logged in */
+            animation: softFadeIn 0.6s ease-out;
+        }
+
+        .user-greeting {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-color);
+            padding: 15px 25px;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+            font-weight: 700;
+        }
+
+        .change-name-btn {
+            font-size: 0.9rem;
+            padding: 8px 20px;
+            background-color: white;
+            color: var(--primary-pink);
+            border: 2px solid var(--primary-pink);
+            box-shadow: none;
+        }
+        
+        .change-name-btn:hover {
+            background-color: var(--primary-pink);
+            color: white;
+        }
+
+        /* --- Grid Layout --- */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 12px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-weight: 800;
+            color: var(--primary-pink);
+            padding-bottom: 10px;
+            font-size: 1.1rem;
+        }
+
+        .day-cell {
+            background: var(--bg-color);
+            border-radius: 15px;
+            min-height: 100px;
+            padding: 10px;
+            cursor: pointer;
+            transition: var(--transition);
+            border: 2px solid transparent;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .day-cell:hover:not(.empty) {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+            border-color: var(--primary-pink);
+            background: white;
+        }
+
+        .day-cell.empty {
+            background: transparent;
+            cursor: default;
+        }
+
+        .date-number {
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+
+        /* Highlight today or selected */
+        .day-cell.has-me {
+            background: #f0fdf6;
+            border-color: var(--mint-green);
+        }
+
+        /* --- Name Tags --- */
+        .tags-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .name-tag {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background-color: var(--sunny-yellow);
+            color: var(--text-dark);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: inline-block;
+        }
+
+        .name-tag.me {
+            background-color: var(--mint-green);
+        }
+
+        /* Status Pill */
+        .status-pill {
+            text-align: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: white;
+            background: var(--mint-green);
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: repeat(7, minmax(40px, 1fr));
+                gap: 6px;
+            }
+            .day-cell { min-height: 80px; padding: 5px; }
+            .date-number { font-size: 1rem; }
+            .name-tag { font-size: 0.65rem; padding: 2px 6px; }
+            .weekday { font-size: 0.9rem; }
+            .container { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>🧺 August 2026 Picnic 🍓</h1>
+            <p>Tap the days you are free to hang out!</p>
+        </div>
+
+        <div id="login-section">
+            <input type="text" id="username-input" placeholder="What's your name? 🌸" autocomplete="off" onkeypress="handleKeyPress(event)">
+            <button onclick="login()">Let's Go! ✨</button>
+        </div>
+
+        <div id="calendar-section">
+            <div class="user-greeting">
+                <span id="greeting-text">Hello, Friend! 👋</span>
+                <button class="change-name-btn" onclick="logout()">Change Name</button>
+            </div>
+            
+            <div class="calendar-grid" id="calendar-grid">
+                </div>
+
+            <div style="text-align: center; margin-top: 1.5rem;">
+                <div id="connection-status" class="status-pill" style="background-color: var(--primary-pink);">
+                    Demo Mode (Local)
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =================================================================
+           🔥 FIREBASE CONFIGURATION 🔥
+           1. Go to firebase.google.com and create a project.
+           2. Create a Realtime Database (set rules to read/write: true).
+           3. Paste your config details below to activate Multiplayer!
+           ================================================================= */
+        const firebaseConfig = {
+            apiKey: "YOUR_API_KEY",
+            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+            databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+            projectId: "YOUR_PROJECT_ID",
+            storageBucket: "YOUR_PROJECT_ID.appspot.com",
+            messagingSenderId: "YOUR_SENDER_ID",
+            appId: "YOUR_APP_ID"
+        };
+
+        // --- Application State ---
+        let currentUser = localStorage.getItem('picnic_username') || null;
+        let isFirebaseActive = false;
+        let availabilityData = {}; // Stores who is free on what day
+        
+        // --- Initialization ---
+        function initApp() {
+            // Check if Firebase was configured by the user
+            if (firebaseConfig.apiKey !== "YOUR_API_KEY") {
+                try {
+                    firebase.initializeApp(firebaseConfig);
+                    isFirebaseActive = true;
+                    document.getElementById('connection-status').innerText = "Live Sync Active 🟢";
+                    document.getElementById('connection-status').style.background = "var(--mint-green)";
+                    
+                    // Listen for real-time updates from database
+                    const db = firebase.database();
+                    db.ref('august2026').on('value', (snapshot) => {
+                        availabilityData = snapshot.val() || {};
+                        refreshAllDays();
+                    });
+                } catch (error) {
+                    console.error("Firebase Init Error:", error);
+                }
+            }
+
+            if (currentUser) {
+                showCalendar();
+            } else {
+                showLogin();
+            }
+        }
+
+        // --- Navigation ---
+        function showLogin() {
+            document.getElementById('login-section').style.display = 'flex';
+            document.getElementById('calendar-section').style.display = 'none';
+        }
+
+        function showCalendar() {
+            document.getElementById('login-section').style.display = 'none';
+            document.getElementById('calendar-section').style.display = 'block';
+            document.getElementById('greeting-text').innerHTML = `Yay, you made it, <b>${currentUser}</b>! 🌷`;
+            generateCalendar();
+            refreshAllDays();
+        }
+
+        function login() {
+            const input = document.getElementById('username-input');
+            const name = input.value.trim();
+            if (name.length > 0) {
+                currentUser = name;
+                localStorage.setItem('picnic_username', currentUser);
+                showCalendar();
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') login();
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('picnic_username');
+            showLogin();
+        }
+
+        // --- Calendar Logic ---
+        function generateCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            // Day Headers
+            const daysOfWeek = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            daysOfWeek.forEach(day => {
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'weekday';
+                dayHeader.innerText = day;
+                grid.appendChild(dayHeader);
+            });
+
+            // August 2026 Logic: 
+            // 31 Days total. August 1, 2026 is a Saturday (index 6).
+            const startDayOffset = 6; 
+            const daysInMonth = 31;
+
+            // Empty padding for days before Aug 1
+            for (let i = 0; i < startDayOffset; i++) {
+                const emptyCell = document.createElement('div');
+                emptyCell.className = 'day-cell empty';
+                grid.appendChild(emptyCell);
+            }
+
+            // Create actual days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                cell.id = `day-${day}`;
+                cell.onclick = () => toggleDay(day);
+
+                const dateNum = document.createElement('div');
+                dateNum.className = 'date-number';
+                dateNum.innerText = day;
+                
+                const tagsContainer = document.createElement('div');
+                tagsContainer.className = 'tags-container';
+                tagsContainer.id = `tags-${day}`;
+
+                cell.appendChild(dateNum);
+                cell.appendChild(tagsContainer);
+                grid.appendChild(cell);
+            }
+        }
+
+        // --- Interaction Logic ---
+        function toggleDay(day) {
+            // Check if user is currently marked as free
+            const dayData = availabilityData[`day_${day}`] || {};
+            const isFree = !!dayData[currentUser];
+
+            if (isFirebaseActive) {
+                // Live Sync Mode: Update Firebase
+                const db = firebase.database();
+                const userRef = db.ref(`august2026/day_${day}/${currentUser}`);
+                if (isFree) {
+                    userRef.remove(); // Remove if already free
+                } else {
+                    userRef.set(true); // Add if not free
+                }
+            } else {
+                // Demo Mode: Update local variable and refresh UI manually
+                if (!availabilityData[`day_${day}`]) {
+                    availabilityData[`day_${day}`] = {};
+                }
+                
+                if (isFree) {
+                    delete availabilityData[`day_${day}`][currentUser];
+                } else {
+                    availabilityData[`day_${day}`][currentUser] = true;
+                }
+                updateDayUI(day);
+            }
+        }
+
+        // --- UI Rendering ---
+        function refreshAllDays() {
+            for (let day = 1; day <= 31; day++) {
+                updateDayUI(day);
+            }
+        }
+
+        function updateDayUI(day) {
+            const cell = document.getElementById(`day-${day}`);
+            const tagsContainer = document.getElementById(`tags-${day}`);
+            if (!cell || !tagsContainer) return;
+
+            tagsContainer.innerHTML = '';
+            
+            const dayData = availabilityData[`day_${day}`] || {};
+            let hasMe = false;
+
+            // Sort names so Current User is always first, then alphabetical
+            const names = Object.keys(dayData).sort((a, b) => {
+                if (a === currentUser) return -1;
+                if (b === currentUser) return 1;
+                return a.localeCompare(b);
+            });
+
+            names.forEach(name => {
+                const tag = document.createElement('span');
+                tag.innerText = name;
+                
+                if (name === currentUser) {
+                    tag.className = 'name-tag me';
+                    hasMe = true;
+                } else {
+                    tag.className = 'name-tag';
+                }
+                
+                tagsContainer.appendChild(tag);
+            });
+
+            // Add soft green background if current user is going
+            if (hasMe) {
+                cell.classList.add('has-me');
+            } else {
+                cell.classList.remove('has-me');
+            }
+        }
+
+        // Start App
+        initApp();
+
+    </script>
+</body>
+</html>
